@@ -17,19 +17,25 @@ jobs:
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-SDL2
             zip
-      - name: Compile
+      - name: Compile and package
         run: |
+          ROOT=$(pwd)
+          echo "Ficheiros no repositorio:"
+          find . -name "*.cpp" -not -path "./.git/*"
+          MAIN=$(find . -name main.cpp -not -path "./.git/*" | head -1)
+          if [ -z "$MAIN" ]; then echo "ERRO: main.cpp nao encontrado no repositorio"; exit 1; fi
+          GAMEDIR=$(dirname "$(dirname "$MAIN")")
+          echo "Pasta do jogo: $GAMEDIR"
+          cd "$GAMEDIR"
           mkdir -p dist
           g++ -std=c++14 -O2 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 \
             source/*.cpp $(sdl2-config --cflags) \
             -o dist/DriftRealista.exe \
             -static -static-libgcc -static-libstdc++ \
             $(sdl2-config --static-libs) -lopengl32
-      - name: Package
-        run: |
           cp -r assets dist/assets
-          cp README.txt dist/LEIA-ME.txt
-          cd dist && zip -r ../DriftRealista-Win7-64bit.zip .
+          cp README.txt dist/LEIA-ME.txt || true
+          (cd dist && zip -r "$ROOT/DriftRealista-Win7-64bit.zip" .)
       - uses: actions/upload-artifact@v4
         with:
           name: DriftRealista-Win7-64bit
