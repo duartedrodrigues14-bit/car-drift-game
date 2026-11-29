@@ -1,0 +1,72 @@
+name: Build Drift Realista Windows 64bit
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows-x64:
+    runs-on: windows-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Install compiler and SDL2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-SDL2
+            zip
+
+      - name: Find game folder
+        id: project
+        shell: bash
+        run: |
+          if [ -d "deriva05/source" ]; then
+            echo "dir=deriva05" >> "$GITHUB_OUTPUT"
+          elif [ -d "deriva05/drift05/source" ]; then
+            echo "dir=deriva05/drift05" >> "$GITHUB_OUTPUT"
+          else
+            echo "Não encontrei a pasta source."
+            exit 1
+          fi
+
+      - name: Compile game
+        shell: msys2 {0}
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          mkdir -p dist
+          g++ -std=c++14 -O2 \
+            source/*.cpp \
+            $(sdl2-config --cflags) \
+            -o dist/DriftRealista.exe \
+            -static-libgcc -static-libstdc++ \
+            $(sdl2-config --libs) -lopengl32
+
+      - name: Test track generator
+        shell: msys2 {0}
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          g++ -std=c++14 tests/track_world_test.cpp source/TrackWorld.cpp -o track_test.exe
+          ./track_test.exe
+
+      - name: Package game
+        shell: msys2 {0}
+        working-directory: ${{ steps.project.outputs.dir }}
+        run: |
+          cp /mingw64/bin/SDL2.dll dist/
+          if [ -d assets ]; then cp -r assets dist/assets; fi
+          if [ -d tracks ]; then cp -r tracks dist/tracks; fi
+          if [ -f README.txt ]; then cp README.txt dist/LEIA-ME.txt; fi
+          cd dist
+          zip -r ../DriftRealista-Windows-64bit.zip .
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: DriftRealista-Windows-64bit
+          path: ${{ steps.project.outputs.dir }}/DriftRealista-Windows-64bit.zip
+          if-no-files-found: error
