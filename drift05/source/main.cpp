@@ -392,7 +392,7 @@ static void updateGarageTitle(SDL_Window* window) {
 
 static void drawHud(const VehicleState& s) {
     char title[256];
-    std::snprintf(title,sizeof(title),"Drift Realista 0.5.0 | %.0f km/h | GEAR %d | RPM %.0f | DRIFT %.1f deg | PONTOS %.0f | CHUNKS %d",
+    std::snprintf(title,sizeof(title),"Drift Realista 0.5.2 | %.0f km/h | GEAR %d | RPM %.0f | DRIFT %.1f deg | PONTOS %.0f | CHUNKS %d",
         s.speedKmh,s.gear,s.rpm,s.driftAngle,s.score,trackWorld.loadedChunkCount());
     SDL_SetWindowTitle(SDL_GL_GetCurrentWindow(),title);
 }
@@ -403,7 +403,7 @@ int main(int argc,char** argv) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION,2);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION,1);
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER,1);
-    SDL_Window* window=SDL_CreateWindow("Drift Realista 0.5.1 - Mundo Infinito",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE);
+    SDL_Window* window=SDL_CreateWindow("Drift Realista 0.5.2 - Mundo Infinito",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,1280,720,SDL_WINDOW_OPENGL|SDL_WINDOW_RESIZABLE);
     if(!window){SDL_Quit();return 2;}
     updateGarageTitle(window);
     SDL_GLContext context=SDL_GL_CreateContext(window);
@@ -447,13 +447,13 @@ int main(int argc,char** argv) {
         if(garageMode) { in=VehicleInput{}; } else {
         in.throttle=(k[SDL_SCANCODE_W]||k[SDL_SCANCODE_UP])?1.0f:0.0f;
         in.brake=(k[SDL_SCANCODE_S]||k[SDL_SCANCODE_DOWN])?1.0f:0.0f;
-        in.steer=(k[SDL_SCANCODE_A]||k[SDL_SCANCODE_LEFT]?-1.0f:0.0f)+(k[SDL_SCANCODE_D]||k[SDL_SCANCODE_RIGHT]?1.0f:0.0f);
+        in.steer=-((k[SDL_SCANCODE_A]||k[SDL_SCANCODE_LEFT]?-1.0f:0.0f)+(k[SDL_SCANCODE_D]||k[SDL_SCANCODE_RIGHT]?1.0f:0.0f));
         in.handbrake=k[SDL_SCANCODE_SPACE]!=0;
         in.shiftUp=k[SDL_SCANCODE_E]!=0;
         in.shiftDown=k[SDL_SCANCODE_Q]!=0;
         if(pad){
             const Sint16 lx=SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_LEFTX);
-            in.steer=std::fabs(lx)>5000?lx/32767.0f:0.0f;
+            in.steer=std::fabs(lx)>5000?-lx/32767.0f:0.0f;
             in.throttle=std::max(in.throttle,SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_TRIGGERRIGHT)/32767.0f);
             in.brake=std::max(in.brake,SDL_GameControllerGetAxis(pad,SDL_CONTROLLER_AXIS_TRIGGERLEFT)/32767.0f);
             in.handbrake=in.handbrake||SDL_GameControllerGetButton(pad,SDL_CONTROLLER_BUTTON_X);
@@ -488,7 +488,7 @@ int main(int argc,char** argv) {
         cameraX += (s.x-cameraX)*cameraBlend;
         cameraZ += (s.z-cameraZ)*cameraBlend;
         // Camera gently anticipates the drift instead of rigidly matching the chassis.
-        const float desiredCameraYaw = -s.heading*180.0f/PI - s.driftAngle*0.12f;
+        const float desiredCameraYaw = 180.0f - s.heading*180.0f/PI + s.driftAngle*0.12f;
         float yawDelta = desiredCameraYaw - cameraYaw;
         while(yawDelta > 180.0f) yawDelta -= 360.0f;
         while(yawDelta < -180.0f) yawDelta += 360.0f;
@@ -497,9 +497,15 @@ int main(int argc,char** argv) {
         cameraRoll += (desiredCameraRoll-cameraRoll) * (1.0f-std::exp(-2.8f*dt));
         // OpenGL 2.1 camera transform; avoids a dependency on GLU.
         glRotatef(cameraRoll,0,0,1);
-        glRotatef(18.0f - std::atan(trackWorld.roadGrade(cameraZ))*25.0f,1,0,0);
+        glRotatef(14.0f - std::atan(trackWorld.roadGrade(cameraZ))*25.0f,1,0,0);
         glRotatef(cameraYaw,0,1,0);
-        glTranslatef(-cameraX,-(trackWorld.roadHeight(cameraZ)+5.3f),-cameraZ+8.5f);
+        {
+            const float camHeading = (180.0f - cameraYaw)*PI/180.0f; // direction the camera looks along (x=sin, z=cos)
+            const float camDist = 8.5f;
+            const float camPosX = cameraX - std::sin(camHeading)*camDist;
+            const float camPosZ = cameraZ - std::cos(camHeading)*camDist;
+            glTranslatef(-camPosX,-(trackWorld.roadHeight(cameraZ)+3.6f),-camPosZ);
+        }
         drawWorld(s); drawHeadlightBeams(s); drawEffects(); drawCar(s);
         if(garageMode) drawGarageScreen(); else drawHud(s);
         SDL_GL_SwapWindow(window);
