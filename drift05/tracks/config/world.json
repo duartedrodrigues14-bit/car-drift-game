@@ -1,0 +1,38 @@
+{
+  "version": "0.5.1",
+  "world_type": "infinite_procedural_touge",
+  "description": "Estrada infinita procedural com curvas, retas, subidas e descidas.",
+  "generation": {
+    "seeded": true,
+    "waypoint_spacing_m": 220,
+    "height_waypoint_spacing_m": 260,
+    "road_width_m": 9.6,
+    "road_surface_segments_m": 3,
+    "curve_variation_m": 34,
+    "height_variation_m": 13
+  },
+  "chunks": {
+    "chunk_size_m": 100,
+    "cells_per_chunk": [5, 5],
+    "cell_size_m": 20,
+    "active_grid": [5, 5],
+    "active_chunk_count": 25,
+    "streaming": true,
+    "load_radius_chunks": 2,
+    "unload_outside_active_grid": true
+  },
+  "scenery": {
+    "deterministic_per_chunk": true,
+    "roadside_trees_per_chunk_side": 5,
+    "rocks_enabled": true,
+    "low_poly_mountain_ridges": true,
+    "guardrails": true,
+    "guardrail_spacing_m": 4,
+    "scenery_streams_with_chunks": true
+  },
+  "physics": {
+    "grade_affects_acceleration": true,
+    "offroad_grip_penalty": true,
+    "forward_axis": "+Z"
+  }
+}
