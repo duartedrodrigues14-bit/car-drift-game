@@ -1,49 +1,31 @@
-name: Build Windows 7 x64
+name: Gerar EXE
 
 on:
   push:
-  pull_request:
-  workflow_dispatch:
+    branches: [ main ]
 
 jobs:
   build:
-    runs-on: windows-2022
-
-    env:
-      # 0x0601 = Windows 7
-      CFLAGS: /D_WIN32_WINNT=0x0601 /DWINVER=0x0601
-      CXXFLAGS: /D_WIN32_WINNT=0x0601 /DWINVER=0x0601
-
+    runs-on: windows-latest
     steps:
-      - name: Obter codigo
+      - name: Descarregar código
         uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
         with:
-          submodules: recursive
+          python-version: '3.11'
 
-      - name: Configurar CMake
-        run: >
-          cmake -S . -B build
-          -G "Visual Studio 17 2022" -A x64
-          -DCMAKE_POLICY_DEFAULT_CMP0091=NEW
-          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
-
-      - name: Compilar
-        run: cmake --build build --config Release --parallel
-
-      - name: Juntar EXE e DLLs
-        shell: pwsh
+      - name: Instalar dependências
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          $ficheiros = Get-ChildItem build -Recurse -File -Include *.exe, *.dll |
-            Where-Object { $_.FullName -match '\\Release\\' -and $_.FullName -notmatch '\\CMakeFiles\\' }
-          if (-not ($ficheiros | Where-Object Extension -eq '.exe')) {
-            throw 'Nenhum .exe encontrado. Verifica o add_executable no CMakeLists.txt.'
-          }
-          $ficheiros | Copy-Item -Destination dist -Force
+          pip install pyinstaller
+          if (Test-Path requirements.txt) { pip install -r requirements.txt }
 
-      - name: Guardar resultado
+      - name: Compilar para EXE
+        run: pyinstaller --onefile jogo_de_drift_de_carro
+
+      - name: Guardar EXE gerado
         uses: actions/upload-artifact@v4
         with:
-          name: programa-win7-x64
-          path: dist/
-          if-no-files-found: error
+          name: meu-programa-windows
+          path: dist/*.exe
