@@ -1,33 +1,37 @@
-name: Gerar EXE
-
+name: Build Drift Realista Windows 7 64bit
 on:
-  push:
-    branches: [ main ]
-
+  workflow_dispatch:
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
     steps:
-      - name: Descarregar código
-        uses: actions/checkout@v4
-
-      - name: Configurar Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
         with:
-          python-version: '3.11'
-
-      - name: Instalar dependências
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-SDL2
+            zip
+      - name: Compile
         run: |
-          pip install pyinstaller
-          if (Test-Path requirements.txt) { pip install -r requirements.txt }
-
-      - name: Compilar para EXE
+          mkdir -p dist
+          g++ -std=c++14 -O2 -D_WIN32_WINNT=0x0601 -DWINVER=0x0601 \
+            source/*.cpp $(sdl2-config --cflags) \
+            -o dist/DriftRealista.exe \
+            -static -static-libgcc -static-libstdc++ \
+            $(sdl2-config --static-libs) -lopengl32
+      - name: Package
         run: |
-          $ficheiro = Get-ChildItem -Recurse -Filter *.py | Select-Object -First 1
-          echo "A compilar: $($ficheiro.FullName)"
-          pyinstaller --onefile "$($ficheiro.FullName)"
-      - name: Guardar EXE gerado
-        uses: actions/upload-artifact@v4
+          cp -r assets dist/assets
+          cp README.txt dist/LEIA-ME.txt
+          cd dist && zip -r ../DriftRealista-Win7-64bit.zip .
+      - uses: actions/upload-artifact@v4
         with:
-          name: meu-programa-windows
-          path: dist/*.exe
+          name: DriftRealista-Win7-64bit
+          path: DriftRealista-Win7-64bit.zip
+          if-no-files-found: error
