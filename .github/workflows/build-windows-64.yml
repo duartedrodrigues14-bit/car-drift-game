@@ -22,8 +22,10 @@ jobs:
           if (Test-Path requirements.txt) { pip install -r requirements.txt }
 
       - name: Compilar para EXE
-        run: pyinstaller --onefile "jogo de drift de carro.py"
-
+        run: |
+          $ficheiro = Get-ChildItem -Recurse -Filter *.py | Select-Object -First 1
+          echo "A compilar: $($ficheiro.FullName)"
+          pyinstaller --onefile "$($ficheiro.FullName)"
       - name: Guardar EXE gerado
         uses: actions/upload-artifact@v4
         with:
